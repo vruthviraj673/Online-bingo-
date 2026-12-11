@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bingo with Friends</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Pacifico&family=Press+Start+2P&family=Caveat:wght@500;700&family=Orbitron:wght@500;800&family=Playfair+Display:wght@500;800&family=Bangers&display=swap">
+<style>
+:root{--bg:#fff7ea;--card:#fff;--ink:#2b2140;--mute:#7a6f8f;--acc:#ff5d8f;--acc2:#6c4bff;--mark:#ffb703;--line:#eadfce;--f:'Fredoka',system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#17122b;--card:#241c40;--ink:#f4efff;--mute:#a79ec4;--line:#3a2f60}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#17122b;--card:#241c40;--ink:#f4efff;--mute:#a79ec4;--line:#3a2f60}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f);min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{text-align:center;margin:8px 0 2px;font-size:2rem;color:var(--acc)}
+.sub{text-align:center;color:var(--mute);margin:0 0 14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.8rem;color:var(--mute);margin:8px 0 4px}
+input,select,button{font:inherit;color:inherit}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{border:0;border-radius:12px;padding:11px 14px;background:var(--acc2);color:#fff;cursor:pointer;font-weight:600}
+button.alt{background:var(--acc)}button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5}
+h3{margin:0 0 6px}
+.note{color:var(--mute);font-size:.85rem;margin:6px 0 0}
+.err{color:#e5383b;font-size:.9rem;min-height:1.2em}
+#grid{display:grid;gap:4px;margin:10px 0}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--card);border:2px solid var(--line);font-weight:600;cursor:pointer;padding:0;color:var(--ink)}
+.cell.on{background:var(--mark);border-color:var(--mark);color:#2b2140;transform:scale(.94)}
+.cell.new{outline:3px solid var(--acc2)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--line);margin:2px;font-size:.85rem}
+.chip.me{border-color:var(--acc2)}.chip.turn{background:var(--acc2);color:#fff}
+.code{font-size:1.8rem;letter-spacing:.2em;color:var(--acc2);font-weight:800}
+#called{display:flex;flex-wrap:wrap;gap:4px}
+#called span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:.8rem}
+.win{text-align:center;font-size:1.4rem;color:var(--acc);margin:6px 0}
+.hide{display:none}
+:root[data-th="ocean"]{--acc:#0096c7;--acc2:#023e8a;--mark:#90e0ef}
+:root[data-th="forest"]{--acc:#2d9f5a;--acc2:#1b5e3b;--mark:#b7e4a0}
+:root[data-th="sunset"]{--acc:#f3722c;--acc2:#9d0208;--mark:#ffd166}
+#chat div{padding:2px 0;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🎉 Bingo!</h1>
+<p class="sub">Play with friends or take on the computer</p>
+
+<div class="box"><div class="row">
+<div><label>Font style</label><select id="font"></select></div>
+<div><label>Your name</label><input id="name" maxlength="14" placeholder="Player"></div>
+</div></div>
+
+<div id="home">
+<div class="box">
+<h3>Card settings</h3>
+<div class="row">
+<div><label>Grid size</label><select id="size"><option value="5">5 × 5</option><option value="7">7 × 7</option><option value="9">9 × 9</option></select></div>
+<div><label>Lines to win</label><select id="target"><option value="1">1 line (quick)</option><option value="3" selected>3 lines</option><option value="5">5 lines (full BINGO)</option></select></div>
+</div>
+<div class="row"><div><label>Free centre ★</label><select id="free"><option value="0">Off</option><option value="1">On</option></select></div>
+<div><label>Calling</label><select id="callmode"><option value="pick">Take turns</option><option value="auto">Auto-call</option></select></div></div>
+<div class="row"><div><label>Computer level</label><select id="level"><option value="easy">Easy</option><option value="smart">Smart</option></select></div>
+<div><label>Colours</label><select id="theme"><option value="candy">Candy</option><option value="ocean">Ocean</option><option value="forest">Forest</option><option value="sunset">Sunset</option></select></div></div>
+<div class="row"><div><label>Sound</label><select id="snd"><option value="1">On</option><option value="0">Off</option></select></div><div><label>Your stats</label><div class="note" id="stats"></div></div></div>
+<div class="row" style="margin-top:12px">
+<button id="cpu">🤖 Play vs computer</button>
+<button id="create" class="alt">➕ Create room</button>
+</div>
+<p class="note">Players take turns calling a number from their own card. Everyone marks it, and the first to complete the lines wins.</p>
+</div>
+<div class="box">
+<h3>Join a friend’s room</h3>
+<div class="row"><input id="joincode" maxlength="5" placeholder="Room code" style="text-transform:uppercase;letter-spacing:.2em"><button id="join">Join</button></div>
+<p class="err" id="err"></p>
+<p class="note" id="onlineNote"></p>
+</div>
+</div>
+
+<div id="game" class="hide">
+<div class="box">
+<div class="bar"><div><span class="note">Room code</span><div class="code" id="gcode">—</div></div>
+<div><button class="ghost" id="invite">Invite</button> <button class="ghost" id="copy">Copy</button> <button class="ghost" id="leave">Leave</button></div></div>
+<div id="players" style="margin-top:6px"></div>
+<div id="lobby" class="hide"><button id="start">▶ Start game</button><p class="note" id="lobbynote"></p></div>
+</div>
+<div class="box">
+<div class="bar"><b id="status"></b><span class="chip" id="lines"></span></div>
+<div class="win hide" id="win"></div>
+<div class="win hide" id="last"></div>
+<button id="shuf" class="ghost hide">🔀 Shuffle my card</button>
+<div id="grid"></div>
+<button id="again" class="alt hide">🔁 Play again</button>
+</div>
+<div class="box hide" id="chatbox"><h3>Chat</h3><div id="chat" style="max-height:110px;overflow:auto"></div><div class="row" style="margin-top:6px"><input id="msg" maxlength="80" placeholder="Say something…"><button id="send" style="flex:0 0 auto">Send</button></div><div id="emo"></div></div>
+<div class="box"><h3>Called numbers</h3><div id="called"></div></div>
+</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const FONTS={"Fredoka (friendly)":"'Fredoka'","Pacifico (playful)":"'Pacifico'","Press Start 2P (retro)":"'Press Start 2P'","Caveat (handwritten)":"'Caveat'","Orbitron (futuristic)":"'Orbitron'","Playfair (elegant)":"'Playfair Display'","Bangers (comic)":"'Bangers'"};
+const fs=$('#font');
+for(const k in FONTS){const o=document.createElement('option');o.value=FONTS[k];o.textContent=k;fs.appendChild(o)}
+function setFont(v){document.documentElement.style.setProperty('--f',v+",system-ui,sans-serif");try{localStorage.setItem('bingo-font',v)}catch(e){}}
+try{const f=localStorage.getItem('bingo-font');if(f&&[...fs.options].some(o=>o.value===f))fs.value=f;const n=localStorage.getItem('bingo-name');if(n)$('#name').value=n}catch(e){}
+setFont(fs.value);fs.onchange=()=>setFont(fs.value);
+
+let db=null,me={id:'p'+Math.random().toString(36).slice(2,9)},g=null,unsub=null,cpuTimer=null,lastCalled=null;
+const api=async(op,path,data)=>{const r=await fetch('/api',{method:'POST',body:JSON.stringify({op,path,data})});if(!r.ok)throw new Error('x');return r.json()};
+const makeDb=()=>({doc:p=>({
+ get:async()=>{const r=await api('get',p);return{exists:r.exists,data:()=>r.data}},
+ set:d=>api('set',p,d),update:d=>api('update',p,d),
+ onSnapshot:f=>{const es=new EventSource('/sub?path='+encodeURIComponent(p));es.onmessage=e=>{const m=JSON.parse(e.data);f({exists:m.exists,data:()=>m.data})};return()=>es.close()}})});
+db=makeDb();try{me.id=sessionStorage.getItem('bingo-id')||me.id;sessionStorage.setItem('bingo-id',me.id)}catch(e){}
+
+const pname=()=>{const n=($('#name').value.trim()||'Player').slice(0,14);try{localStorage.setItem('bingo-name',n)}catch(e){}return n};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const newCard=(n,f)=>{const a=shuffle(Array.from({length:n*n-(f?1:0)},(_,i)=>i+1));if(f)a.splice((n*n-1)/2,0,0);return a};
+function countLines(card,called,n){
+ const s=new Set([...called,0]),m=i=>s.has(card[i]);let c=0,d1=true,d2=true;
+ for(let r=0;r<n;r++){let a=true,b=true;for(let k=0;k<n;k++){if(!m(r*n+k))a=false;if(!m(k*n+r))b=false}
+  if(a)c++;if(b)c++;if(!m(r*n+r))d1=false;if(!m(r*n+n-1-r))d2=false}
+ return c+(d1?1:0)+(d2?1:0);
+}
+const show=id=>{$('#home').classList.toggle('hide',id!=='home');$('#game').classList.toggle('hide',id!=='game')};
+const genCode=()=>Array.from({length:5},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join('');
+
+/* ---------- vs computer ---------- */
+$('#cpu').onclick=()=>{
+ const n=+$('#size').value;
+ const f=$('#free').value==='1';
+ g={mode:'cpu',size:n,free:f,callmode:$('#callmode').value,level:$('#level').value,target:+$('#target').value,players:[{id:me.id,name:pname()},{id:'cpu',name:'Computer'}],called:[],turn:0,status:'playing',winner:null,code:'VS-CPU',round:1,card:newCard(n,f),cpuCard:newCard(n,f)};
+ show('game');render();
+};
+function cpuMove(){
+ if(!g||g.mode!=='cpu'||g.status!=='playing'||g.turn%2!==1||g.callmode==='auto')return;
+ const left=g.cpuCard.filter(x=>x&&!g.called.includes(x));
+ call(g.level==='smart'?smartPick():left[Math.floor(Math.random()*left.length)]);
+}
+function checkCpuWin(){
+ const w=[];
+ if(countLines(g.card,g.called,g.size)>=g.target)w.push(g.players[0].name);
+ if(countLines(g.cpuCard,g.called,g.size)>=g.target)w.push('Computer');
+ if(w.length){g.status='finished';g.winner=w}
+}
+
+/* ---------- online ---------- */
+const roomRef=c=>db.doc('rooms/'+c);
+function sub(code){
+ if(unsub)unsub();
+ unsub=roomRef(code).onSnapshot(snap=>{
+  if(!snap.exists){if(g)leave(true);return}
+  const d=snap.data(),prev=g;
+  const fresh=!prev||prev.round!==d.round;
+  g={...d,mode:'online',code,card:fresh?newCard(d.size,d.free):prev.card};
+  if(!g.players.some(p=>p.id===me.id)&&g.status==='lobby'&&g.players.length<8){roomRef(code).update({players:[...g.players,{id:me.id,name:pname()}]})}
+  if(g.status==='playing'&&countLines(g.card,g.called,g.size)>=g.target){
+   const names=(g.winner||[]);const mine=g.players.find(p=>p.id===me.id);
+   if(mine&&!names.includes(mine.name))roomRef(code).update({status:'finished',winner:[...names,mine.name]});
+  }
+  render();
+ },()=>{});
+}
+$('#create').onclick=async()=>{
+ if(!db)return $('#err').textContent='Online rooms are not available in this view.';
+ const n=+$('#size').value;let code=genCode();
+ try{
+  for(let i=0;i<5;i++){const s=await roomRef(code).get();if(!s.exists)break;code=genCode()}
+  await roomRef(code).set({size:n,free:$('#free').value==='1',callmode:$('#callmode').value,chat:[],target:+$('#target').value,host:me.id,players:[{id:me.id,name:pname()}],called:[],turn:0,status:'lobby',winner:null,round:1});
+  show('game');sub(code);
+ }catch(e){$('#err').textContent='Could not create the room. Try again.'}
+};
+$('#join').onclick=async()=>{
+ const code=$('#joincode').value.trim().toUpperCase();$('#err').textContent='';
+ if(!db)return $('#err').textContent='Online rooms are not available in this view.';
+ if(code.length<5)return $('#err').textContent='Enter the 5-character code.';
+ try{
+  const s=await roomRef(code).get();
+  if(!s.exists)return $('#err').textContent='Room not found.';
+  const d=s.data();
+  if(!d.players.some(p=>p.id===me.id)){
+   if(d.status!=='lobby')return $('#err').textContent='That game has already started.';
+   if(d.players.length>=8)return $('#err').textContent='Room is full (8 players).';
+  }
+  show('game');sub(code);
+ }catch(e){$('#err').textContent='Could not join. Try again.'}
+};
+$('#start').onclick=()=>{if(g.mode==='online')roomRef(g.code).update({status:'playing',called:[],turn:0,winner:null})};
+$('#again').onclick=()=>{
+ if(g.mode==='cpu')return $('#cpu').onclick();
+ roomRef(g.code).update({status:'lobby',called:[],turn:0,winner:null,round:(g.round||1)+1});
+};
+function leave(){
+ if(unsub){unsub();unsub=null}clearTimeout(cpuTimer);clearInterval(autoT);autoT=null;window._pl=0;g=null;lastCalled=null;show('home');
+}
+$('#leave').onclick=leave;
+$('#copy').onclick=()=>{try{navigator.clipboard.writeText(g.code);$('#copy').textContent='Copied!';setTimeout(()=>$('#copy').textContent='Copy',1200)}catch(e){}};
+
+let autoT=null,ac=null,rec=null;
+const sndOn=()=>$('#snd').value==='1';
+function beep(f){if(!sndOn())return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f||660;v.gain.value=.07;o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.12)}catch(e){}}
+const getSt=()=>{try{return JSON.parse(localStorage.getItem('bingo-st'))||{p:0,w:0}}catch(e){return{p:0,w:0}}};
+const setSt=s=>{try{localStorage.setItem('bingo-st',JSON.stringify(s))}catch(e){}};
+const showStats=()=>{const s=getSt();$('#stats').textContent='Wins '+s.w+' / Games '+s.p};
+showStats();
+function setTheme(v){document.documentElement.dataset.th=v;try{localStorage.setItem('bingo-th',v)}catch(e){}}
+try{const t=localStorage.getItem('bingo-th');if(t)$('#theme').value=t}catch(e){}
+setTheme($('#theme').value);$('#theme').onchange=e=>setTheme(e.target.value);
+function smartPick(){const n=g.size,c=g.cpuCard,s=new Set([...g.called,0]),L=[];
+ for(let r=0;r<n;r++){L.push(Array.from({length:n},(_,k)=>r*n+k));L.push(Array.from({length:n},(_,k)=>k*n+r))}
+ L.push(Array.from({length:n},(_,k)=>k*n+k));L.push(Array.from({length:n},(_,k)=>k*n+n-1-k));
+ let best=-1,pick=null;c.forEach((v,i)=>{if(s.has(v))return;let sc=Math.random();L.forEach(l=>{if(l.includes(i))sc+=Math.pow(l.filter(j=>s.has(c[j])).length,2)});if(sc>best){best=sc;pick=v}});return pick}
+function autoTick(){if(!g||g.status!=='playing')return;const mx=g.size*g.size-(g.free?1:0),pool=[];for(let i=1;i<=mx;i++)if(!g.called.includes(i))pool.push(i);if(!pool.length)return;const x=pool[Math.floor(Math.random()*pool.length)];if(g.mode==='cpu'){g.called=[...g.called,x];checkCpuWin();render()}else roomRef(g.code).update({called:[...g.called,x]})}
+function autoSched(){const want=g&&g.callmode==='auto'&&g.status==='playing'&&(g.mode==='cpu'||g.host===me.id);if(want&&!autoT)autoT=setInterval(autoTick,3500);if(!want&&autoT){clearInterval(autoT);autoT=null}}
+$('#invite').onclick=async()=>{const t='Join my Bingo room with code '+g.code;try{if(navigator.share)await navigator.share({title:'Bingo',text:t,url:location.href});else{await navigator.clipboard.writeText(t+' — '+location.href);$('#invite').textContent='Copied!';setTimeout(()=>$('#invite').textContent='Invite',1200)}}catch(e){}};
+$('#shuf').onclick=()=>{if(g&&g.called.length===0&&g.status!=='finished'){g.card=newCard(g.size,g.free);if(g.mode==='cpu')g.cpuCard=newCard(g.size,g.free);render()}};
+function say(t){t=t.trim();if(!t||!g||g.mode!=='online')return;roomRef(g.code).update({chat:[...(g.chat||[]),{n:pname(),t:t.slice(0,80)}].slice(-30)})}
+$('#send').onclick=()=>{say($('#msg').value);$('#msg').value=''};
+['👏','😂','🔥','😮','🎉'].forEach(e=>{const b=document.createElement('button');b.className='ghost';b.textContent=e;b.style.margin='6px 4px 0 0';b.onclick=()=>say(e);$('#emo').appendChild(b)});
+/* ---------- shared game ---------- */
+function call(num){
+ if(g.called.includes(num))return;
+ lastCalled=num;
+ if(g.mode==='cpu'){
+  g.called=[...g.called,num];g.turn++;checkCpuWin();render();
+  if(g.status==='playing'&&g.callmode!=='auto')cpuTimer=setTimeout(cpuMove,900);
+ }else{
+  roomRef(g.code).update({called:[...g.called,num],turn:g.turn+1});
+ }
+}
+function render(){
+ if(!g)return;
+ const n=g.size,cur=g.players[g.turn%g.players.length],auto=g.callmode==='auto',myTurn=g.status==='playing'&&!auto&&cur&&cur.id===me.id;
+ if(g.called.length>(window._pl||0)){beep(g.called.length%2?660:520);if(navigator.vibrate)navigator.vibrate(25)}
+ window._pl=g.called.length;lastCalled=g.called.length?g.called[g.called.length-1]:null;
+ $('#gcode').textContent=g.code;
+ $('#copy').classList.toggle('hide',g.mode==='cpu');
+ const pl=$('#players');pl.textContent='';
+ g.players.forEach(p=>{const s=document.createElement('span');s.className='chip'+(p.id===me.id?' me':'')+(g.status==='playing'&&cur&&p.id===cur.id?' turn':'');s.textContent=p.name+(p.id===me.id?' (you)':'');pl.appendChild(s)});
+ const lobby=g.status==='lobby';
+ $('#lobby').classList.toggle('hide',!lobby);
+ if(lobby){const host=g.host===me.id;$('#start').classList.toggle('hide',!host);$('#start').disabled=g.players.length<2;
+  $('#lobbynote').textContent=host?(g.players.length<2?'Share the code and wait for a friend to join.':'Everyone ready? Start the game!'):'Waiting for the host to start…'}
+ $('#status').textContent=lobby?'Lobby':g.status==='finished'?'Game over':auto?'Auto-call: numbers appear every few seconds':myTurn?'Your turn — tap a number!':(cur?cur.name+'’s turn…':'');
+ const my=countLines(g.card,g.called,n);
+ $('#lines').textContent='Lines: '+my+' / '+g.target;
+ const w=$('#win');w.classList.toggle('hide',g.status!=='finished');
+ if(g.status==='finished'){const ws=g.winner||[];w.textContent='🏆 '+(ws.length?ws.join(' & ')+(ws.length>1?' tie!':' wins!'):'Game over')}
+ $('#again').classList.toggle('hide',g.status!=='finished'||(g.mode==='online'&&g.host!==me.id));
+ const gr=$('#grid');gr.textContent='';gr.style.gridTemplateColumns='repeat('+n+',1fr)';
+ const fsz=n===5?'1.25rem':n===7?'.95rem':'.7rem';
+ const set=new Set([...g.called,0]);
+ g.card.forEach(num=>{
+  const b=document.createElement('button');b.className='cell'+(set.has(num)?' on':'')+(num===lastCalled&&set.has(num)?' new':'');
+  b.style.fontSize=fsz;b.textContent=num===0?'★':num;
+  b.disabled=!myTurn||set.has(num);b.style.opacity=1;
+  b.onclick=()=>call(num);gr.appendChild(b);
+ });
+ const c=$('#called');c.textContent='';
+ if(!g.called.length){const s=document.createElement('span');s.textContent='None yet';c.appendChild(s)}
+ [...g.called].reverse().forEach(x=>{const s=document.createElement('span');s.textContent=x;c.appendChild(s)});
+ autoSched();
+ $('#last').classList.toggle('hide',lastCalled===null||lobby);$('#last').textContent='Last number: '+lastCalled;
+ $('#chatbox').classList.toggle('hide',g.mode!=='online');
+ const ch=$('#chat');ch.textContent='';(g.chat||[]).forEach(m=>{const p=document.createElement('div');p.textContent=m.n+': '+m.t;ch.appendChild(p)});ch.scrollTop=ch.scrollHeight;
+ $('#shuf').classList.toggle('hide',g.called.length>0||g.status==='finished');
+ if(g.status==='finished'){const k=g.code+g.round+g.called.length;if(rec!==k){rec=k;const st=getSt(),mine=g.players.find(p=>p.id===me.id);st.p++;if(mine&&(g.winner||[]).includes(mine.name)){st.w++;beep(880)}setSt(st);showStats()}}
+}
+</script>
+</body>
+</html>
